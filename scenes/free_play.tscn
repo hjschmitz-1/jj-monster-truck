@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/free_play.gd" id="1"]
+
+[node name="FreePlay" type="Node3D"]
+script = ExtResource("1")
