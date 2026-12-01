@@ -13,6 +13,7 @@ var _resume_btn: IconButton
 var _pause_btn: IconButton
 var _popup_root: Control
 var _input: PlayerInput
+var _touch: TouchControls
 var _shown_score := 0.0
 var _target_score := 0
 var _hint_t := 0.0
@@ -49,6 +50,11 @@ func _ready() -> void:
 	place(_flip_hint, Vector2(0.5, 0.5), Rect2(-140, 40, 280, 140))
 	_flip_hint.visible = false
 	root.add_child(_flip_hint)
+
+	# On-screen driving buttons, only on phones and tablets (player 1 only).
+	if player_index == 0:
+		_touch = TouchControls.new()
+		root.add_child(_touch)
 
 	# Pause button in the corner, for touch/mouse (Esc and Start also work).
 	# It opens the pause screen instead of going straight home, so a stray
@@ -127,9 +133,18 @@ func _process(delta: float) -> void:
 
 
 func set_flip_hint(on: bool) -> void:
+	# Touch players get a big flip button instead of the Y / R picture.
+	if _touch and TouchControls.active:
+		on = false
 	if on and not _flip_hint.visible:
 		_hint_t = 0.0
 	_flip_hint.visible = on
+
+
+## Shows the touch flip button (sooner than the keyboard hint: tapping is easy).
+func set_touch_flip(on: bool) -> void:
+	if _touch:
+		_touch.flip_visible = on
 
 
 func popup(text: String, points: int, color := Color("#ffd23f")) -> void:
@@ -155,6 +170,8 @@ func _set_paused(p: bool) -> void:
 	get_tree().paused = p
 	_pause_layer.visible = p
 	_pause_btn.visible = not p
+	if _touch:
+		_touch.visible = TouchControls.active and not p
 	if p:
 		_resume_btn.grab_focus()
 

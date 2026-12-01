@@ -1,7 +1,7 @@
 class_name PlayerInput
 extends RefCounted
-## Reads one player's controls. Player 0 uses the keyboard plus the first
-## gamepad. Later players each get their own gamepad (device = player_index).
+## Reads one player's controls. Player 0 uses the keyboard, the on-screen
+## touch buttons, and the first gamepad. Later players each get their own gamepad (device = player_index).
 
 const DEADZONE := 0.2
 
@@ -21,9 +21,9 @@ func _init(index: int = 0) -> void:
 func throttle() -> float:
 	var v := 0.0
 	if use_keyboard:
-		if _key(KEY_W) or _key(KEY_UP):
+		if _key(KEY_W) or _key(KEY_UP) or _touch("go"):
 			v += 1.0
-		if _key(KEY_S) or _key(KEY_DOWN):
+		if _key(KEY_S) or _key(KEY_DOWN) or _touch("back"):
 			v -= 1.0
 	v += Input.get_joy_axis(joy_device, JOY_AXIS_TRIGGER_RIGHT)
 	v -= Input.get_joy_axis(joy_device, JOY_AXIS_TRIGGER_LEFT)
@@ -35,9 +35,9 @@ func steer() -> float:
 	## -1 = left, +1 = right
 	var v := 0.0
 	if use_keyboard:
-		if _key(KEY_A) or _key(KEY_LEFT):
+		if _key(KEY_A) or _key(KEY_LEFT) or _touch("left"):
 			v -= 1.0
-		if _key(KEY_D) or _key(KEY_RIGHT):
+		if _key(KEY_D) or _key(KEY_RIGHT) or _touch("right"):
 			v += 1.0
 	v += _dz(Input.get_joy_axis(joy_device, JOY_AXIS_LEFT_X))
 	if Input.is_joy_button_pressed(joy_device, JOY_BUTTON_DPAD_LEFT):
@@ -48,11 +48,11 @@ func steer() -> float:
 
 
 func hop_held() -> bool:
-	return (use_keyboard and _key(KEY_SPACE)) or Input.is_joy_button_pressed(joy_device, JOY_BUTTON_A)
+	return (use_keyboard and (_key(KEY_SPACE) or _touch("hop"))) or Input.is_joy_button_pressed(joy_device, JOY_BUTTON_A)
 
 
 func flip_held() -> bool:
-	return (use_keyboard and _key(KEY_R)) or Input.is_joy_button_pressed(joy_device, JOY_BUTTON_Y)
+	return (use_keyboard and (_key(KEY_R) or _touch("flip"))) or Input.is_joy_button_pressed(joy_device, JOY_BUTTON_Y)
 
 
 func pause_held() -> bool:
@@ -69,6 +69,11 @@ func just_pressed(button: String) -> bool:
 
 func _key(k: Key) -> bool:
 	return Input.is_physical_key_pressed(k)
+
+
+## On-screen touch buttons (phones/tablets) belong to player 0.
+func _touch(button: String) -> bool:
+	return TouchControls.held.get(button, false)
 
 
 func _dz(v: float) -> float:

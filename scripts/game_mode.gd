@@ -66,6 +66,7 @@ func spawn_player(index: int, at: Transform3D) -> PlayerSlot:
 func _process(_delta: float) -> void:
 	for slot in players:
 		slot.hud.set_flip_hint(slot.truck.upside_down_time > 3.0)
+		slot.hud.set_touch_flip(slot.truck.upside_down_time > 1.0)
 		var speed := absf(slot.truck.forward_speed)
 		var throttle := absf(slot.truck.input.throttle())
 		slot.engine.pitch_scale = 0.7 + speed / Truck.MAX_SPEED * 1.1 + throttle * 0.15
