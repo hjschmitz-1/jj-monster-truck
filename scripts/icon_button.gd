@@ -72,6 +72,9 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.7, -r), c + Vector2(r, 0), c + Vector2(-r * 0.7, r)]), Color("#3ccf4e"))
 		"back":
 			draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.7, -r), c + Vector2(-r, 0), c + Vector2(r * 0.7, r)]), Color("#ff8c1a"))
+		"pause":
+			for x in [-r * 0.55, r * 0.15]:
+				draw_rect(Rect2(c + Vector2(x, -r * 0.85), Vector2(r * 0.4, r * 1.7)), Color("#9b5cff"))
 		"home":
 			var col := Color("#3f8cff")
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 1.1, -r * 0.05), c + Vector2(0, -r * 1.05), c + Vector2(r * 1.1, -r * 0.05)]), Color("#ff3b3b"))

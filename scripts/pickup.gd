@@ -7,7 +7,7 @@ signal collected(pickup: Pickup, truck: Truck)
 enum Kind { GUMDROP, WRAPPED, LOLLIPOP }
 
 const POINTS := {Kind.GUMDROP: 10, Kind.WRAPPED: 25, Kind.LOLLIPOP: 50}
-const RESPAWN_TIME := 8.0
+const RESPAWN_TIME := 20.0
 
 var kind: Kind = Kind.GUMDROP
 var color := Color("#ff5e8a")

@@ -18,4 +18,4 @@ func _on_candy(pickup: Pickup, truck: Truck, slot: PlayerSlot) -> void:
 	if truck != slot.truck:
 		return
 	award(slot, "", pickup.points(), pickup.color.lightened(0.3))
-	Sfx.play("chime", 1.0 + pickup.kind * 0.12)
+	Sfx.play("chime", 1.0 + pickup.kind * 0.12, -12.0)

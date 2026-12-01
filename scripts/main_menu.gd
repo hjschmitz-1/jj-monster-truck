@@ -6,7 +6,9 @@ const PLAY_SCENE := "res://scenes/free_play.tscn"
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Already in the tree here, so plain set_anchors_preset() would keep our
+	# 0x0 size and pile every child into the top-left corner.
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var bg := TextureRect.new()
 	var grad := Gradient.new()

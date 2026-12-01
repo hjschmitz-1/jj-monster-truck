@@ -10,6 +10,7 @@ var _score_label: Label
 var _flip_hint: Control
 var _pause_layer: Control
 var _resume_btn: IconButton
+var _pause_btn: IconButton
 var _popup_root: Control
 var _input: PlayerInput
 var _shown_score := 0.0
@@ -48,6 +49,16 @@ func _ready() -> void:
 	place(_flip_hint, Vector2(0.5, 0.5), Rect2(-140, 40, 280, 140))
 	_flip_hint.visible = false
 	root.add_child(_flip_hint)
+
+	# Pause button in the corner, for touch/mouse (Esc and Start also work).
+	# It opens the pause screen instead of going straight home, so a stray
+	# tap mid-drive doesn't end the game.
+	_pause_btn = IconButton.make("pause", 110)
+	place(_pause_btn, Vector2(0.0, 0.0), Rect2(20, 20, 110, 110))
+	_pause_btn.pressed.connect(_set_paused.bind(true))
+	root.add_child(_pause_btn)
+	# No focus, so driving keys (Space/Enter) never press it by accident.
+	_pause_btn.focus_mode = Control.FOCUS_NONE
 
 	# Pause screen: two picture buttons (keep playing / go home).
 	_pause_layer = ColorRect.new()
@@ -143,6 +154,7 @@ func popup(text: String, points: int, color := Color("#ffd23f")) -> void:
 func _set_paused(p: bool) -> void:
 	get_tree().paused = p
 	_pause_layer.visible = p
+	_pause_btn.visible = not p
 	if p:
 		_resume_btn.grab_focus()
 

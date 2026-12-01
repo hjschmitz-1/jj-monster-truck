@@ -49,7 +49,7 @@ func spawn_player(index: int, at: Transform3D) -> PlayerSlot:
 
 	var engine := AudioStreamPlayer.new()
 	engine.stream = Sfx.engine_stream
-	engine.volume_db = -14.0
+	engine.volume_db = -5.0
 	engine.autoplay = true
 	truck.add_child(engine)
 	slot.engine = engine
@@ -78,7 +78,7 @@ func award(slot: PlayerSlot, text: String, points: int, color := Color("#ffd23f"
 
 func _on_trick(text: String, points: int, slot: PlayerSlot) -> void:
 	award(slot, text, points)
-	Sfx.play("fanfare")
+	Sfx.play("fanfare", 1.0, -8.0)
 	confetti(slot.truck.global_position + Vector3.UP * 2.0)
 
 
