@@ -227,6 +227,12 @@ func _drive(state: PhysicsDirectBodyState3D, dt: float, fwd: Vector3, right: Vec
 func _air_control(state: PhysicsDirectBodyState3D, dt: float, right: Vector3, up: Vector3, throttle: float) -> void:
 	var w := state.angular_velocity
 	var blend := minf(1.0, 6.0 * dt)
+	# Turning in the air always spins, even if hop was only tapped: kids tap.
+	if absf(_steer) > 0.1:
+		var cur_yaw := w.dot(up)
+		var target_yaw := -_steer * AIR_YAW_RATE
+		w += up * (lerpf(cur_yaw, target_yaw, blend) - cur_yaw)
+		state.angular_velocity = w
 	if not input.hop_held():
 		# No trick button: gently level out so holding the gas still lands nicely.
 		# Rotate the shortest way back to upright (so a half-done flip finishes).
@@ -238,15 +244,11 @@ func _air_control(state: PhysicsDirectBodyState3D, dt: float, right: Vector3, up
 		var level_w := tilt_axis.normalized() * angle * LEVEL_RATE + yaw_part
 		state.angular_velocity = w.lerp(level_w, minf(1.0, AIR_LEVEL_BLEND * dt))
 		return
-	# Trick button held: forward = front flip, back = back flip, left/right = spin.
+	# Trick button held: forward = front flip, back = back flip.
 	if absf(throttle) > 0.1:
 		var cur_pitch := w.dot(right)
 		var target := -throttle * AIR_PITCH_RATE
 		w += right * (lerpf(cur_pitch, target, blend) - cur_pitch)
-	if absf(_steer) > 0.1:
-		var cur_yaw := w.dot(up)
-		var target := -_steer * AIR_YAW_RATE
-		w += up * (lerpf(cur_yaw, target, blend) - cur_yaw)
 	state.angular_velocity = w
 
 

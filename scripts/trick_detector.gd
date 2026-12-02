@@ -20,6 +20,9 @@ var _pitch := 0.0
 var _yaw := 0.0
 var _wheelie_time := 0.0
 var _wheelie_paid := 0
+var _wheelie_grace := 0.0
+## A wheelie survives the back wheels leaving the ground for this long.
+const WHEELIE_GRACE := 0.4
 
 
 func _physics_process(delta: float) -> void:
@@ -46,19 +49,24 @@ func _physics_process(delta: float) -> void:
 		_in_air = false
 		_score_landing(b.y.y > 0.5)
 
-	# Wheelie: both back wheels down, both front wheels up, and moving.
-	var wheelie := truck.wheel_grounded[2] and truck.wheel_grounded[3] \
-		and not truck.wheel_grounded[0] and not truck.wheel_grounded[1] \
-		and truck.forward_speed > 2.0
-	if wheelie:
+	# Wheelie: back wheels down, front wheels up, and moving. The back wheels
+	# bounce off the ground for a moment now and then; that doesn't end it.
+	var front_down := truck.wheel_grounded[0] or truck.wheel_grounded[1]
+	var nose_up := truck.wheel_grounded[2] and truck.wheel_grounded[3] and not front_down
+	var bouncing := not front_down and _wheelie_time > 0.0 and _wheelie_grace < WHEELIE_GRACE
+	if nose_up and truck.forward_speed > 2.0:
+		_wheelie_grace = 0.0
 		_wheelie_time += delta
 		var whole_seconds := int(_wheelie_time)
 		if whole_seconds > _wheelie_paid:
 			_wheelie_paid = whole_seconds
 			trick.emit("WHEELIE!", POINTS_PER_WHEELIE_SECOND)
+	elif bouncing:
+		_wheelie_grace += delta
 	else:
 		_wheelie_time = 0.0
 		_wheelie_paid = 0
+		_wheelie_grace = 0.0
 
 
 ## Called when the truck is flipped back over: forget the current jump.
