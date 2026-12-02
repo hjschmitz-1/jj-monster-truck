@@ -16,4 +16,5 @@ if (-not $NoExport) {
 Write-Host ""
 Write-Host "Open http://localhost:8060 in Chrome or Edge. Press Ctrl+C to stop." -ForegroundColor Green
 Start-Process "http://localhost:8060"
-python -m http.server 8060 --bind 127.0.0.1 --directory $out
+# No-cache server: otherwise the browser can keep playing an old export.
+python (Join-Path $PSScriptRoot "no_cache_server.py") 8060 $out
