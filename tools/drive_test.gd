@@ -15,7 +15,9 @@ const PLANS := {
 	"kidflip": [[0.5, 1.8, KEY_SPACE], [0.5, 6.0, KEY_W]],
 	"spin": [[0.5, 1.6, KEY_SPACE], [0.6, 1.4, KEY_A]],
 	"crash": [[0.5, 1.6, KEY_SPACE], [0.6, 1.0, KEY_S], [4.0, 4.1, KEY_R]],
+	"turn": [[0.5, 9.0, KEY_W], [4.0, 9.0, KEY_D]],
 }
+var min_up_y := 1.0
 var plan: Array
 
 
@@ -41,7 +43,10 @@ func _physics_process(delta: float) -> void:
 		var p := truck.global_position
 		print("t=%4.1f pos=(%6.1f %5.1f %6.1f) thr=%.1f fwd_speed=%5.1f grounded=%d up_y=%.2f wheels=%s" % [
 			t, p.x, p.y, p.z, truck.input.throttle(), truck.forward_speed, truck.grounded_count, truck.global_basis.y.y, truck.wheel_grounded])
-	if t > 4.0 and plan != PLANS["drive"] or t > 12.0:
+	if truck:
+		min_up_y = minf(min_up_y, truck.global_basis.y.y)
+	if t > 4.0 and plan != PLANS["drive"] and plan != PLANS["turn"] or t > 12.0:
+		print("lowest up_y: %.2f" % min_up_y)
 		print("score events: ", score_events)
 		print("final score: ", GameState.scores[0])
 		get_tree().quit()

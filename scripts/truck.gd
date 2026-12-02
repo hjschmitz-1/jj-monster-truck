@@ -24,7 +24,11 @@ const AIR_PITCH_RATE := 6.5
 const AIR_YAW_RATE := 7.5
 const HOP_SPEED := 8.0
 const LEVEL_RATE := 3.0
-const ROLL_ASSIST := 25.0
+const ROLL_ASSIST := 8.0
+## How far below the body the sideways grip pushes. Lower = tips more in sharp turns.
+const GRIP_HEIGHT := 0.7
+## How strongly the truck rights itself in the air when no trick button is held.
+const AIR_LEVEL_BLEND := 1.5
 const WHEELIE_LAUNCH := 40.0
 const WHEELIE_ANGLE := deg_to_rad(30.0)
 
@@ -55,7 +59,7 @@ func _ready() -> void:
 	mass = 60.0
 	gravity_scale = 1.4
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0, -0.5, 0)
+	center_of_mass = Vector3(0, -0.1, 0)
 	inertia = Vector3(60, 70, 45)
 	continuous_cd = true
 	can_sleep = false
@@ -190,9 +194,10 @@ func _drive(state: PhysicsDirectBodyState3D, dt: float, fwd: Vector3, right: Vec
 		accel = -signf(speed) * minf(absf(speed) / dt, COAST_DECEL)
 	state.apply_central_force(drive_dir * accel * mass * gf)
 
-	# Sideways grip: stop the truck sliding like it's on ice.
+	# Sideways grip: stop the truck sliding like it's on ice. It pushes at the
+	# tyres, below the body, so cornering hard leans the truck (and can tip it).
 	var lateral := v.dot(right)
-	state.apply_central_force(-right * lateral * GRIP * mass * gf)
+	state.apply_force(-right * lateral * GRIP * mass * gf, -up * GRIP_HEIGHT)
 
 	# Steering: directly steer the yaw rate.
 	var steer_amount := clampf(absf(speed) / 5.0, 0.0, 1.0)
@@ -231,7 +236,7 @@ func _air_control(state: PhysicsDirectBodyState3D, dt: float, right: Vector3, up
 			tilt_axis = right * (1.0 if w.dot(right) >= 0.0 else -1.0)
 		var yaw_part := up * w.dot(up)
 		var level_w := tilt_axis.normalized() * angle * LEVEL_RATE + yaw_part
-		state.angular_velocity = w.lerp(level_w, minf(1.0, 3.0 * dt))
+		state.angular_velocity = w.lerp(level_w, minf(1.0, AIR_LEVEL_BLEND * dt))
 		return
 	# Trick button held: forward = front flip, back = back flip, left/right = spin.
 	if absf(throttle) > 0.1:
