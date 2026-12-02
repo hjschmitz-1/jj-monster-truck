@@ -55,6 +55,11 @@ func flip_held() -> bool:
 	return (use_keyboard and (_key(KEY_R) or _touch("flip"))) or Input.is_joy_button_pressed(joy_device, JOY_BUTTON_Y)
 
 
+## Opens / closes the picture guide to the tricks.
+func help_held() -> bool:
+	return (use_keyboard and _key(KEY_TAB)) or Input.is_joy_button_pressed(joy_device, JOY_BUTTON_BACK)
+
+
 func pause_held() -> bool:
 	return (use_keyboard and _key(KEY_ESCAPE)) or Input.is_joy_button_pressed(joy_device, JOY_BUTTON_START)
 

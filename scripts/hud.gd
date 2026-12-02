@@ -1,6 +1,7 @@
 class_name Hud
 extends CanvasLayer
-## Big score with a candy icon, "+100" pop-ups, the flip-over hint, and pause.
+## Big score with a candy icon, "+100" pop-ups, the flip-over hint, pause,
+## and the picture guide to the tricks.
 
 signal go_home
 
@@ -11,6 +12,8 @@ var _flip_hint: Control
 var _pause_layer: Control
 var _resume_btn: IconButton
 var _pause_btn: IconButton
+var _guide_btn: IconButton
+var _guide: TrickGuide
 var _popup_root: Control
 var _input: PlayerInput
 var _touch: TouchControls
@@ -66,6 +69,13 @@ func _ready() -> void:
 	# No focus, so driving keys (Space/Enter) never press it by accident.
 	_pause_btn.focus_mode = Control.FOCUS_NONE
 
+	# Star button next to it opens the trick guide (Tab and Back/Select also work).
+	_guide_btn = IconButton.make("tricks", 110)
+	place(_guide_btn, Vector2(0.0, 0.0), Rect2(150, 20, 110, 110))
+	_guide_btn.pressed.connect(_set_guide.bind(true))
+	root.add_child(_guide_btn)
+	_guide_btn.focus_mode = Control.FOCUS_NONE
+
 	# Pause screen: two picture buttons (keep playing / go home).
 	_pause_layer = ColorRect.new()
 	(_pause_layer as ColorRect).color = Color(0.25, 0.1, 0.35, 0.6)
@@ -84,6 +94,16 @@ func _ready() -> void:
 		_set_paused(false)
 		go_home.emit())
 	row.add_child(home)
+
+	# Trick guide: pictures of each trick and the buttons that do it.
+	_guide = TrickGuide.new()
+	_guide.truck_color = GameState.truck_configs[player_index].color
+	_guide.visible = false
+	root.add_child(_guide)
+	_guide.close_button.pressed.connect(_set_guide.bind(false))
+	# Show it by itself the first time someone drives this visit.
+	if player_index == 0 and not TrickGuide.seen:
+		_set_guide.call_deferred(true)
 
 	GameState.score_changed.connect(_on_score_changed)
 	_target_score = GameState.scores[player_index]
@@ -124,7 +144,14 @@ func _process(delta: float) -> void:
 		_shown_score = minf(_target_score, _shown_score + maxf(60.0, (_target_score - _shown_score) * 6.0) * delta)
 		_score_label.text = str(int(_shown_score))
 
-	if _input.just_pressed("pause"):
+	var pause_pressed := _input.just_pressed("pause")
+	var help_pressed := _input.just_pressed("help")
+	if _guide.visible:
+		if pause_pressed or help_pressed:
+			_set_guide(false)
+	elif help_pressed and not _pause_layer.visible:
+		_set_guide(true)
+	elif pause_pressed:
 		_set_paused(not get_tree().paused)
 
 	if _flip_hint.visible:
@@ -170,10 +197,23 @@ func _set_paused(p: bool) -> void:
 	get_tree().paused = p
 	_pause_layer.visible = p
 	_pause_btn.visible = not p
+	_guide_btn.visible = not p
 	if _touch:
 		_touch.visible = TouchControls.active and not p
 	if p:
 		_resume_btn.grab_focus()
+
+
+func _set_guide(open: bool) -> void:
+	TrickGuide.seen = true
+	get_tree().paused = open
+	_guide.visible = open
+	_pause_btn.visible = not open
+	_guide_btn.visible = not open
+	if _touch:
+		_touch.visible = TouchControls.active and not open
+	if open:
+		_guide.close_button.grab_focus()
 
 
 func _on_score_changed(index: int, score: int) -> void:

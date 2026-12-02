@@ -21,6 +21,7 @@ func _ready() -> void:
 	var out_dir: String = args[0] if args.size() > 0 else "user://shots"
 	var prefix: String = args[1] if args.size() > 1 else "shot"
 	DirAccess.make_dir_recursive_absolute(out_dir)
+	TrickGuide.seen = true # don't pause for the trick guide
 	mode = load("res://scenes/free_play.tscn").instantiate()
 	add_child(mode)
 	await get_tree().process_frame

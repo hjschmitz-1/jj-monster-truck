@@ -73,6 +73,7 @@ Every choice is a picture button. Picking something plays a fun "boing" sound an
 | Hop (small jump) | A | Space |
 | Flip back over | Y | R |
 | Pause / menu | Start | Esc |
+| Trick guide (pictures of each trick) | Back / Select | Tab |
 
 There is also an automatic hint: if the truck stays upside down for 3 seconds, a big flashing "Y / R" icon appears.
 

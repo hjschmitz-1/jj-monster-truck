@@ -158,38 +158,43 @@ func _draw_button(name: String, r: Rect2) -> void:
 	draw_circle(c + Vector2(0, 5), rad, Color(0, 0, 0, 0.18))
 	draw_circle(c, rad, Color(1, 0.97, 0.98, alpha))
 	draw_arc(c, rad, 0, TAU, 48, Color(1, 1, 1, 0.9), 5.0, true)
-	var s := rad * 0.55
+	draw_icon(self, name, c, rad * 0.55)
+
+
+## Draws a button's picture (arrow, spring, flip arrow) centred on c, about 2*s
+## across. Static so the trick guide can draw the same pictures.
+static func draw_icon(ci: CanvasItem, name: String, c: Vector2, s: float) -> void:
 	match name:
 		"left":
-			_arrow(c, Vector2.LEFT, s, Color("#3f8cff"))
+			draw_arrow(ci, c, Vector2.LEFT, s, Color("#3f8cff"))
 		"right":
-			_arrow(c, Vector2.RIGHT, s, Color("#3f8cff"))
+			draw_arrow(ci, c, Vector2.RIGHT, s, Color("#3f8cff"))
 		"go":
-			_arrow(c, Vector2.UP, s, Color("#3ccf4e"))
+			draw_arrow(ci, c, Vector2.UP, s, Color("#3ccf4e"))
 		"back":
-			_arrow(c, Vector2.DOWN, s, Color("#ff8c1a"))
+			draw_arrow(ci, c, Vector2.DOWN, s, Color("#ff8c1a"))
 		"hop":
 			# A spring with a bounce arrow on top.
 			var col := Color("#ffb000")
 			var pts := PackedVector2Array()
 			for i in 7:
 				pts.append(c + Vector2((-1 if i % 2 == 0 else 1) * s * 0.55, s * 0.9 - i * s * 0.22))
-			draw_polyline(pts, col, s * 0.16, true)
+			ci.draw_polyline(pts, col, s * 0.16, true)
 			var tip := c + Vector2(0, -s * 0.95)
-			draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-s * 0.55, s * 0.5), tip + Vector2(s * 0.55, s * 0.5)]), col)
+			ci.draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-s * 0.55, s * 0.5), tip + Vector2(s * 0.55, s * 0.5)]), col)
 		"flip":
 			var col := Color("#9b5cff")
-			draw_arc(c, s * 0.75, PI, TAU * 0.98, 24, col, s * 0.22, true)
+			ci.draw_arc(c, s * 0.75, PI, TAU * 0.98, 24, col, s * 0.22, true)
 			var tip := c + Vector2(s * 0.75, 0)
-			draw_colored_polygon(PackedVector2Array([tip + Vector2(-s * 0.4, -s * 0.05), tip + Vector2(s * 0.4, -s * 0.05), tip + Vector2(0, s * 0.45)]), col)
+			ci.draw_colored_polygon(PackedVector2Array([tip + Vector2(-s * 0.4, -s * 0.05), tip + Vector2(s * 0.4, -s * 0.05), tip + Vector2(0, s * 0.45)]), col)
 
 
-func _arrow(c: Vector2, dir: Vector2, s: float, col: Color) -> void:
+static func draw_arrow(ci: CanvasItem, c: Vector2, dir: Vector2, s: float, col: Color) -> void:
 	var side := Vector2(-dir.y, dir.x)
 	var tip := c + dir * s
 	var base := c - dir * s * 0.1
-	draw_colored_polygon(PackedVector2Array([tip, base + side * s * 0.85, base - side * s * 0.85]), col)
+	ci.draw_colored_polygon(PackedVector2Array([tip, base + side * s * 0.85, base - side * s * 0.85]), col)
 	var shaft := PackedVector2Array([
 		base + side * s * 0.35, c - dir * s * 0.85 + side * s * 0.35,
 		c - dir * s * 0.85 - side * s * 0.35, base - side * s * 0.35])
-	draw_colored_polygon(shaft, col)
+	ci.draw_colored_polygon(shaft, col)

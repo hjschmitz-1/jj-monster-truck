@@ -133,6 +133,12 @@ func _draw() -> void:
 			draw_colored_polygon(small, Color("#ffe14d"))
 		"stars":
 			draw_colored_polygon(_scaled(Art.star_points(1.0, 0.45), c, r * 1.1), Color("#ffd23f"))
+		"tricks":
+			# A big star with a question mark: "how do I do tricks?"
+			draw_colored_polygon(_scaled(Art.star_points(1.0, 0.5), c, r * 1.3), Color("#ffd23f"))
+			var font := get_theme_default_font()
+			var fs := int(r * 1.15)
+			draw_string(font, c + Vector2(-r, fs * 0.4), "?", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color("#5a2a82"))
 		"hearts":
 			draw_colored_polygon(_scaled(Art.heart_points(2.0), c, r * 1.1), Color("#ff3b6b"))
 

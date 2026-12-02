@@ -29,6 +29,7 @@ var plan: Array
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	plan = PLANS[args[0] if args.size() > 0 else "drive"]
+	TrickGuide.seen = true # don't pause for the trick guide
 	mode = load("res://scenes/free_play.tscn").instantiate()
 	add_child(mode)
 	GameState.score_changed.connect(func(_i, s): score_events.append("t=%.1f score=%d" % [t, s]))
