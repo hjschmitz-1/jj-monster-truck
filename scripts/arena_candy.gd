@@ -6,21 +6,53 @@ extends Node3D
 
 const RADIUS := 72.0
 
-const FROSTING := Color("#a8f0d0")
-const OUTSIDE := Color("#ffc4e1")
+const FROSTING := Color("#5fd3a0")
+const OUTSIDE := Color("#f78fc0")
 const CHOCOLATE := Color("#7b4a2e")
 const CHOCOLATE_LIGHT := Color("#9a6340")
 const MILK := Color("#f4fbff")
 const PINK := Color("#ff8fc8")
 
+## Stadium stands: wafer tiers stepping up and away from the fence.
+const STANDS_START := RADIUS + 3.0
+const TIERS := 6
+const TIER_DEPTH := 2.4
+const TIER_RISE := 1.6
+const STAND_SEGMENTS := 64
+const WAFER_A := Color("#6b2f8f")
+const WAFER_B := Color("#4a2a1c")
+const WAFER_TRIM := Color("#ff9ccf")
+
+## The crowd bobs gently all the time and jumps when someone does a trick.
+const CROWD_SHADER := """
+shader_type spatial;
+uniform float cheer = 0.0;
+varying vec3 tint;
+void vertex() {
+	tint = COLOR.rgb;
+	float phase = INSTANCE_CUSTOM.r * 6.2832;
+	float bob = 0.06 * sin(TIME * 2.0 + phase);
+	float hop = cheer * 0.9 * abs(sin(TIME * 9.0 + phase));
+	VERTEX.y += bob + hop;
+}
+void fragment() {
+	ALBEDO = tint;
+	ROUGHNESS = 0.6;
+}
+"""
+
 var spawn_points: Array[Transform3D] = []
 var pickups: Array[Pickup] = []
+
+var _crowd_mat: ShaderMaterial
+var _cheer_tween: Tween
 
 
 func _ready() -> void:
 	_build_environment()
 	_build_ground()
 	_build_fence()
+	_build_stands()
 	_build_features()
 	_place_pickups()
 	for i in 4:
@@ -35,22 +67,32 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#5fb8ff")
-	sky_mat.sky_horizon_color = Color("#ffd6ee")
-	sky_mat.ground_bottom_color = Color("#ffb3d9")
-	sky_mat.ground_horizon_color = Color("#ffd6ee")
+	sky_mat.sky_top_color = Color("#3d9cff")
+	sky_mat.sky_horizon_color = Color("#ffb8dc")
+	sky_mat.ground_bottom_color = Color("#c46a9e")
+	sky_mat.ground_horizon_color = Color("#ffb8dc")
 	sky.sky_material = sky_mat
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 1.0
+	# Lighting is balanced so sun + fill on a flat, sunny surface adds up to
+	# about 1.0. More than that blows bright candy colours out to white.
+	# Fill is a soft neutral lilac (sky fill tinted every shadow bright cyan).
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#e6ddff")
+	env.ambient_light_energy = 0.4
+	# Sky reflections tinted every surface pale blue-white; candy is matte.
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.15
+	env.adjustment_contrast = 1.05
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, 35, 0)
-	sun.light_energy = 1.1
+	sun.light_color = Color("#fff1dd")
+	sun.light_energy = 0.8
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
@@ -112,6 +154,115 @@ func _build_fence() -> void:
 		# Pink ribbon between posts.
 		var ribbon := Art.add(fence, Art.box(Vector3(seg_len - 0.8, 0.4, 0.2)), PINK, Vector3(cos(mid_a), 0, sin(mid_a)) * RADIUS + Vector3.UP * 2.0)
 		ribbon.rotation.y = -mid_a + PI / 2.0
+
+
+## Rings of wafer-cookie bleachers outside the fence, filled with a cheering
+## gumdrop crowd. The dark tiers frame the bright arena so things stand out.
+## Built with MultiMesh so hundreds of pieces stay cheap to draw.
+func _build_stands() -> void:
+	var stands := Node3D.new()
+	stands.name = "Stands"
+	add_child(stands)
+
+	var tier_mesh := BoxMesh.new()
+	tier_mesh.size = Vector3.ONE
+	var tier_mat := StandardMaterial3D.new()
+	tier_mat.vertex_color_use_as_albedo = true
+	tier_mat.roughness = 0.8
+	var tiers := _multimesh(stands, tier_mesh, TIERS * STAND_SEGMENTS * 2, tier_mat)
+
+	_crowd_mat = ShaderMaterial.new()
+	_crowd_mat.shader = Shader.new()
+	_crowd_mat.shader.code = CROWD_SHADER
+	var body_mesh := Art.sphere(0.6, 1.3)
+	var eye_mesh := Art.sphere(0.17)
+	var pupil_mesh := Art.sphere(0.09)
+	var seats := TIERS * STAND_SEGMENTS * 2
+	var bodies := _multimesh(stands, body_mesh, seats, _crowd_mat, true)
+	var eyes := _multimesh(stands, eye_mesh, seats * 2, _crowd_mat, true)
+	var pupils := _multimesh(stands, pupil_mesh, seats * 2, _crowd_mat, true)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	var n_tier := 0
+	var n_fan := 0
+	for t in TIERS:
+		var r_in := STANDS_START + t * TIER_DEPTH
+		var r_out := r_in + TIER_DEPTH
+		var h := (t + 1) * TIER_RISE
+		var chord := 2.0 * r_out * sin(PI / STAND_SEGMENTS) + 0.1
+		var color := WAFER_A if t % 2 == 0 else WAFER_B
+		for s in STAND_SEGMENTS:
+			var a := TAU * (s + 0.5) / STAND_SEGMENTS
+			var dir := Vector3(cos(a), 0, sin(a))
+			# Faces the arena: local -Z points at the middle.
+			var basis := Basis.looking_at(-dir, Vector3.UP)
+			var mid := dir * (r_in + TIER_DEPTH / 2.0)
+			var xf := Transform3D(basis.scaled_local(Vector3(chord, h, TIER_DEPTH)), mid + Vector3.UP * h / 2.0)
+			tiers.multimesh.set_instance_transform(n_tier, xf)
+			tiers.multimesh.set_instance_color(n_tier, color)
+			n_tier += 1
+			# Pink frosting trim along the front edge of each step.
+			var trim := Transform3D(basis.scaled_local(Vector3(chord, 0.25, 0.3)),
+					dir * (r_in + 0.15) + Vector3.UP * (h + 0.12))
+			tiers.multimesh.set_instance_transform(n_tier, trim)
+			tiers.multimesh.set_instance_color(n_tier, WAFER_TRIM)
+			n_tier += 1
+			# Two seats per segment, most of them filled.
+			for k in 2:
+				if rng.randf() < 0.2:
+					continue
+				var side := (k - 0.5) * chord * 0.5 + rng.randf_range(-0.2, 0.2)
+				var pos := mid + basis.x * side + dir * rng.randf_range(-0.2, 0.3) + Vector3.UP * (h + 0.65)
+				var phase := rng.randf()
+				var custom := Color(phase, 0, 0, 0)
+				var fan_basis := basis.rotated(Vector3.UP, rng.randf_range(-0.3, 0.3))
+				bodies.multimesh.set_instance_transform(n_fan, Transform3D(fan_basis, pos))
+				bodies.multimesh.set_instance_color(n_fan, Art.rainbow(rng.randi()))
+				bodies.multimesh.set_instance_custom_data(n_fan, custom)
+				for e in 2:
+					var i := n_fan * 2 + e
+					var eye_pos := pos + fan_basis * Vector3((e - 0.5) * 0.36, 0.25, -0.48)
+					eyes.multimesh.set_instance_transform(i, Transform3D(fan_basis, eye_pos))
+					eyes.multimesh.set_instance_color(i, Color.WHITE)
+					eyes.multimesh.set_instance_custom_data(i, custom)
+					var pupil_pos := eye_pos + fan_basis * Vector3(0, 0, -0.12)
+					pupils.multimesh.set_instance_transform(i, Transform3D(fan_basis, pupil_pos))
+					pupils.multimesh.set_instance_color(i, Color("#2a1a33"))
+					pupils.multimesh.set_instance_custom_data(i, custom)
+				n_fan += 1
+	tiers.multimesh.visible_instance_count = n_tier
+	bodies.multimesh.visible_instance_count = n_fan
+	eyes.multimesh.visible_instance_count = n_fan * 2
+	pupils.multimesh.visible_instance_count = n_fan * 2
+
+
+func _multimesh(parent: Node3D, mesh: Mesh, count: int, material: Material, custom := false) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = custom
+	mm.mesh = mesh
+	mm.instance_count = count
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = material
+	parent.add_child(mmi)
+	return mmi
+
+
+## Make the crowd jump and cheer for a moment.
+func cheer() -> void:
+	if _crowd_mat == null:
+		return
+	if _cheer_tween:
+		_cheer_tween.kill()
+	_cheer_tween = create_tween()
+	_cheer_tween.tween_method(_set_cheer, 1.0, 0.0, 1.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+
+
+func _set_cheer(v: float) -> void:
+	_crowd_mat.set_shader_parameter("cheer", v)
 
 
 # ---------------------------------------------------------------- features
@@ -239,7 +390,7 @@ func _half_pipe(pos: Vector3, yaw_deg: float, width: float, flat: float, radius:
 	add_child(body)
 	var segs := 9
 	var max_angle := deg_to_rad(80.0)
-	var color := Color("#ffb3d9")
+	var color := Color("#ff7fbf")
 	for side in [-1.0, 1.0]:
 		for i in segs:
 			var a0 := max_angle * i / segs
@@ -261,7 +412,7 @@ func _half_pipe(pos: Vector3, yaw_deg: float, width: float, flat: float, radius:
 			cs.shape = box
 			cs.transform = xf
 			body.add_child(cs)
-			var mi := Art.add(body, Art.box(box.size), color if i % 2 == 0 else Color("#ffd6ee"))
+			var mi := Art.add(body, Art.box(box.size), color if i % 2 == 0 else Color("#ffb3d9"))
 			mi.transform = xf
 		# Pink frosting lip along the top edge.
 		var lip_pos := Vector3(0, radius - radius * cos(max_angle) + 0.4, (flat / 2.0 + radius * sin(max_angle) + 0.3) * side)

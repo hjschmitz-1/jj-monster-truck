@@ -8,6 +8,9 @@ const HEIGHT := 4.0
 const LOOK_HEIGHT := 1.2
 
 var target: Truck
+## The camera never goes further than this from the arena middle (sideways),
+## so it can't end up inside scenery around the edge.
+var max_radius := INF
 
 var _yaw := 0.0
 var _extra := 0.0
@@ -46,6 +49,11 @@ func _desired_position(truck_pos: Vector3) -> Vector3:
 	var back := Vector3(sin(_yaw), 0, cos(_yaw)) # behind the truck (+Z is back)
 	var p := truck_pos + back * (BASE_DISTANCE + _extra) + Vector3.UP * (HEIGHT + _extra * 0.3)
 	p.y = maxf(p.y, 1.5)
+	var flat := Vector2(p.x, p.z)
+	if flat.length() > max_radius:
+		flat = flat.normalized() * max_radius
+		p.x = flat.x
+		p.z = flat.y
 	return p
 
 

@@ -10,6 +10,9 @@ func _ready() -> void:
 	arena = ArenaCandy.new()
 	add_child(arena)
 	var slot := spawn_player(0, arena.spawn_points[0])
+	# Keep the chase camera in front of the stands.
+	slot.camera.max_radius = ArenaCandy.RADIUS + 1.5
+	slot.tricks.trick.connect(func(_text, _points): arena.cheer())
 	for p in arena.pickups:
 		p.collected.connect(_on_candy.bind(slot))
 
