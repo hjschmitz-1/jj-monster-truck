@@ -50,6 +50,11 @@ func spawn_player(index: int, at: Transform3D) -> PlayerSlot:
 	var engine := AudioStreamPlayer.new()
 	engine.stream = Sfx.engine_stream
 	engine.volume_db = -5.0
+	# Mixed by Godot, not handed to the browser as a "sample". On the web, Godot
+	# loops samples by restarting them from the main thread when they end, which
+	# leaves a tiny gap every loop (a steady stutter, easiest to hear while
+	# reversing). Streams loop seamlessly in Godot's own mixer.
+	engine.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	engine.autoplay = true
 	truck.add_child(engine)
 	slot.engine = engine
@@ -60,6 +65,11 @@ func spawn_player(index: int, at: Transform3D) -> PlayerSlot:
 		Sfx.play("boing"))
 
 	players.append(slot)
+	# A little "ta-da" burst when the truck appears. It also makes the renderer
+	# build the confetti shader now, instead of freezing for a moment on the
+	# first trick (browsers have no shader cache, so that happened every visit,
+	# and the freeze made the engine sound drop out).
+	confetti(at.origin + Vector3.UP * 2.0, 20)
 	return slot
 
 
@@ -83,10 +93,33 @@ func _on_trick(text: String, points: int, slot: PlayerSlot) -> void:
 	confetti(slot.truck.global_position + Vector3.UP * 2.0)
 
 
-func confetti(at: Vector3) -> void:
+static var _confetti_mesh: QuadMesh
+static var _confetti_colors: Gradient
+
+
+## Built once and shared, so every burst uses the same (already compiled) material.
+static func _confetti_look() -> void:
+	if _confetti_mesh:
+		return
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.25, 0.18)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	quad.material = mat
+	_confetti_mesh = quad
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+	g.colors = PackedColorArray([Art.rainbow(0), Art.rainbow(1), Art.rainbow(2), Art.rainbow(3), Art.rainbow(4), Art.rainbow(5)])
+	_confetti_colors = g
+
+
+func confetti(at: Vector3, amount := 60) -> void:
+	_confetti_look()
 	var p := CPUParticles3D.new()
 	p.one_shot = true
-	p.amount = 60
+	p.amount = amount
 	p.lifetime = 1.6
 	p.explosiveness = 0.95
 	p.direction = Vector3.UP
@@ -98,18 +131,8 @@ func confetti(at: Vector3) -> void:
 	p.angular_velocity_max = 360
 	p.scale_amount_min = 0.8
 	p.scale_amount_max = 1.4
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.25, 0.18)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	quad.material = mat
-	p.mesh = quad
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-	g.colors = PackedColorArray([Art.rainbow(0), Art.rainbow(1), Art.rainbow(2), Art.rainbow(3), Art.rainbow(4), Art.rainbow(5)])
-	p.color_initial_ramp = g
+	p.mesh = _confetti_mesh
+	p.color_initial_ramp = _confetti_colors
 	add_child(p)
 	p.global_position = at
 	p.emitting = true
