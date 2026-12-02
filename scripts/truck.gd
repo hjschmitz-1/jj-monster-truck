@@ -1,7 +1,8 @@
 class_name Truck
 extends RigidBody3D
 ## Arcade monster truck: 4 raycast springs for bouncy suspension, simple
-## drive/grip forces, and strong air control so flips and spins are easy.
+## drive/grip forces, and air control that makes spins easy and always
+## levels the truck out so it lands on its wheels.
 
 signal flipped_back
 signal landed
@@ -20,14 +21,13 @@ const REVERSE_ACCEL := 10.0
 const COAST_DECEL := 4.0
 const GRIP := 10.0
 const TURN_RATE := 2.1
-const AIR_PITCH_RATE := 6.5
 const AIR_YAW_RATE := 7.5
 const HOP_SPEED := 8.0
 const LEVEL_RATE := 3.0
 const ROLL_ASSIST := 8.0
 ## How far below the body the sideways grip pushes. Lower = tips more in sharp turns.
 const GRIP_HEIGHT := 0.7
-## How strongly the truck rights itself in the air when no trick button is held.
+## How strongly the truck rights itself in the air.
 const AIR_LEVEL_BLEND := 1.5
 const WHEELIE_LAUNCH := 40.0
 const WHEELIE_ANGLE := deg_to_rad(30.0)
@@ -150,7 +150,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if grounded_count > 0:
 		_drive(state, dt, fwd, right, up, normal_sum.normalized(), throttle)
 	else:
-		_air_control(state, dt, right, up, throttle)
+		_air_control(state, dt, right, up)
 
 	# Landing event (for the bounce sound).
 	if was_grounded == 0 and grounded_count >= 2:
@@ -224,32 +224,22 @@ func _drive(state: PhysicsDirectBodyState3D, dt: float, fwd: Vector3, right: Vec
 		state.apply_torque(right * t * mass)
 
 
-func _air_control(state: PhysicsDirectBodyState3D, dt: float, right: Vector3, up: Vector3, throttle: float) -> void:
+func _air_control(state: PhysicsDirectBodyState3D, dt: float, right: Vector3, up: Vector3) -> void:
 	var w := state.angular_velocity
-	var blend := minf(1.0, 6.0 * dt)
-	# Turning in the air always spins, even if hop was only tapped: kids tap.
+	# Turning in the air spins the truck.
 	if absf(_steer) > 0.1:
 		var cur_yaw := w.dot(up)
 		var target_yaw := -_steer * AIR_YAW_RATE
-		w += up * (lerpf(cur_yaw, target_yaw, blend) - cur_yaw)
-		state.angular_velocity = w
-	if not input.hop_held():
-		# No trick button: gently level out so holding the gas still lands nicely.
-		# Rotate the shortest way back to upright (so a half-done flip finishes).
-		var angle := acos(clampf(up.y, -1.0, 1.0))
-		var tilt_axis := up.cross(Vector3.UP)
-		if tilt_axis.length() < 0.05:
-			tilt_axis = right * (1.0 if w.dot(right) >= 0.0 else -1.0)
-		var yaw_part := up * w.dot(up)
-		var level_w := tilt_axis.normalized() * angle * LEVEL_RATE + yaw_part
-		state.angular_velocity = w.lerp(level_w, minf(1.0, AIR_LEVEL_BLEND * dt))
-		return
-	# Trick button held: forward = front flip, back = back flip.
-	if absf(throttle) > 0.1:
-		var cur_pitch := w.dot(right)
-		var target := -throttle * AIR_PITCH_RATE
-		w += right * (lerpf(cur_pitch, target, blend) - cur_pitch)
-	state.angular_velocity = w
+		w += up * (lerpf(cur_yaw, target_yaw, minf(1.0, 6.0 * dt)) - cur_yaw)
+	# Always level out nose and sides, so every jump lands on the wheels.
+	# Rotate the shortest way back to upright; spinning is left alone.
+	var angle := acos(clampf(up.y, -1.0, 1.0))
+	var tilt_axis := up.cross(Vector3.UP)
+	if tilt_axis.length() < 0.05:
+		tilt_axis = right * (1.0 if w.dot(right) >= 0.0 else -1.0)
+	var yaw_part := up * w.dot(up)
+	var level_w := tilt_axis.normalized() * angle * LEVEL_RATE + yaw_part
+	state.angular_velocity = w.lerp(level_w, minf(1.0, AIR_LEVEL_BLEND * dt))
 
 
 func _upright_transform(xf: Transform3D) -> Transform3D:

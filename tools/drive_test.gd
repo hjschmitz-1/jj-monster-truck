@@ -8,13 +8,12 @@ var t := 0.0
 var log_t := 0.0
 var score_events: Array[String] = []
 
-# Scenarios: [start_time, end_time, key]. Pick with: -- drive | flip | spin | crash
+# Scenarios: [start_time, end_time, key]. Pick with: -- <name> [v]  (v = per-tick trace)
 const PLANS := {
 	"drive": [[0.5, 6.0, KEY_W], [6.0, 7.5, KEY_S], [8.0, 10.0, KEY_W], [8.0, 9.5, KEY_D]],
-	"flip": [[0.5, 0.9, KEY_SPACE], [0.55, 0.9, KEY_W]],
-	"kidflip": [[0.5, 1.8, KEY_SPACE], [0.5, 6.0, KEY_W]],
+	# Hold hop and gas through a jump (used to flip): must land on the wheels.
+	"hop_gas": [[0.5, 1.8, KEY_SPACE], [0.5, 6.0, KEY_W]],
 	"spin": [[0.5, 1.6, KEY_SPACE], [0.6, 1.4, KEY_A]],
-	"crash": [[0.5, 1.6, KEY_SPACE], [0.6, 1.0, KEY_S], [4.0, 4.1, KEY_R]],
 	"turn": [[0.5, 9.0, KEY_W], [4.0, 9.0, KEY_D]],
 	# How a kid does a spin: hold turn, then tap the hop button.
 	"spin_tap": [[0.3, 3.0, KEY_A], [0.5, 0.6, KEY_SPACE]],

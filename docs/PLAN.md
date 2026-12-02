@@ -8,7 +8,7 @@ JJ (age 4) and Hannah want a 3D monster truck game: drive around a candy land ar
 |---|---|
 | Arena | Candy land: candy ramps, giant lollipops, colorful hills |
 | Truck maker | Color, body shape (**Unicorn/Candy**, **Shark**), wheels, name + stickers |
-| Tricks | Big air, flips, spins, wheelies |
+| Tricks | Big air, spins, wheelies (flips were dropped: too easy to land on the roof) |
 | Upside down | Press a button to flip back over |
 | Controls | Gamepad **and** keyboard |
 | Goal | Free play forever, no losing, score keeps going up |
@@ -20,7 +20,7 @@ JJ (age 4) and Hannah want a 3D monster truck game: drive around a candy land ar
 ## Technical approach
 - **Godot 4.7.2 with GDScript and the Compatibility renderer.** The browser build needs this renderer (WebGL2).
 - **Web export, single-threaded** (thread support off), so it runs from a plain local web server without special headers. One-time setup: download the Godot 4.7.2 export templates (Editor → Manage Export Templates). There are none in `%APPDATA%\Godot\export_templates` today.
-- **Arcade truck physics, not realistic.** The truck is a `RigidBody3D` with 4 raycast "springs" for bouncy monster-truck suspension. It has high grip, a low center of mass so it doesn't tip over too easily, and strong air control: the stick or arrow keys tilt and spin the truck in the air, which makes flips and spins easy for a 4-year-old. This is easier to tune for "fun" than `VehicleBody3D`.
+- **Arcade truck physics, not realistic.** The truck is a `RigidBody3D` with 4 raycast "springs" for bouncy monster-truck suspension. It has high grip, a low center of mass so it doesn't tip over too easily, and kid-friendly air control: turning spins the truck in the air, and it always levels its nose and sides so every jump lands on the wheels. This is easier to tune for "fun" than `VehicleBody3D`.
 - **Built for the later features from day one:**
   - A `TruckConfig` resource (color, body, wheels, stickers, name) that the truck maker produces and the truck reads.
   - Each player's input is read through a `player_index` / device ID, never through global actions directly. That keeps local split-screen multiplayer a small change.
@@ -42,7 +42,7 @@ scenes/
 scripts/
   truck_config.gd             # Resource
   truck_controller.gd         # driving, suspension, air control, flip-over
-  trick_detector.gd           # air time / flips / spins / wheelies -> points
+  trick_detector.gd           # air time / spins / wheelies -> points
   game_mode.gd, free_play.gd
   pickup.gd                   # spin, bob, collect, respawn
   follow_camera.gd            # smooth 3rd-person chase cam
@@ -101,5 +101,5 @@ There is also an automatic hint: if the truck stays upside down for 3 seconds, a
 ## Verification
 - Run in the Godot editor (F5) after each milestone to test quickly.
 - Export with Web → `build/web/`, serve it with `tools/serve.ps1` (Godot's built-in "Run in Browser" also works), and open `http://localhost:8060` in Chrome or Edge.
-- Test checklist: driving works on both keyboard and gamepad; flipping upside down and pressing Y/R recovers; each trick gives the right points; candy respawns; the truck built in the builder appears in the arena; frame rate stays smooth in the browser.
-- JJ playtest: can JJ use the menus without reading, and can JJ do a flip?
+- Test checklist: driving works on both keyboard and gamepad; tipping over and pressing Y/R recovers; each trick gives the right points; candy respawns; the truck built in the builder appears in the arena; frame rate stays smooth in the browser.
+- JJ playtest: can JJ use the menus without reading, and can JJ do a spin?
