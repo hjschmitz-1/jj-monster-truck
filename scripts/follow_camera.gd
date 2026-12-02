@@ -17,6 +17,9 @@ func _ready() -> void:
 	fov = 70.0
 	far = 500.0
 	top_level = true
+	# We already move every frame from the truck's interpolated transform, so
+	# physics interpolation on the camera itself would blend twice and jitter.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if target:
 		_yaw = _truck_yaw(target.global_transform, 0.0)
 		global_position = _desired_position(target.global_position)
